@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b100e">
+<title>Smash 'Em All</title>
+<meta name="claude:search" content="3D 기지 방어 슈팅 게임. 숲에서 몰려오는 로봇 떼를 1인칭이나 3인칭으로 쏘아 쓸어버리고, 밤에 잠들어 번 금화로 성장 트리를 키운다. 웨이브 디펜스, 로그라이트 성장 슈터.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b100e;color:#fff;font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;touch-action:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.gone{display:none!important}
+button{font-family:inherit;cursor:pointer}
+.btn,#settle button,#tPanel button,#btnNext,#title button,.panel button{background:linear-gradient(180deg,#ffd84a,#f0a51c);color:#3a2200;border:0;border-radius:14px;padding:12px 26px;font-weight:800;font-size:17px;box-shadow:0 4px 0 #a5660a,0 8px 18px rgba(0,0,0,.35);transition:transform .08s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #a5660a}
+button:disabled{filter:grayscale(1) brightness(.6);cursor:default}
+/* 로딩·타이틀 */
+#loading{position:fixed;inset:0;background:#0b100e;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50;gap:18px}
+#loading h1,#title h1{font-size:clamp(40px,8vw,92px);margin:0;font-weight:900;letter-spacing:-1px;color:#ffd84a;text-shadow:0 5px 0 #b8560c,0 10px 28px rgba(255,120,30,.45);transform:rotate(-3deg)}
+.lb{width:min(360px,70vw);height:10px;background:#222a26;border-radius:6px;overflow:hidden}#loadBar{height:100%;width:0;background:linear-gradient(90deg,#ffd84a,#ff7a2a);transition:width .2s}
+#loadTxt{opacity:.7;font-size:14px}
+#tapStart{position:fixed;inset:0;z-index:45;display:none;align-items:flex-end;justify-content:center;padding-bottom:12vh;background:linear-gradient(transparent 50%,rgba(0,0,0,.55));border:0;color:#fff;font-size:22px;font-weight:800}
+#tapStart.on{display:flex}#tapStart span{animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.35}}
+#title{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(transparent 30%,rgba(0,0,0,.6))}
+#title p{margin:0 0 18px;opacity:.85;font-weight:600}
+#title .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#title .ghost{background:rgba(255,255,255,.12);color:#fff;box-shadow:none}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+#hud .tl{position:absolute;left:16px;top:14px;display:flex;flex-direction:column;gap:6px}
+#goldBox{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.45);padding:6px 14px 6px 8px;border-radius:30px;font-weight:900;font-size:22px;color:#ffd84a;text-shadow:0 2px 0 #7a4a00}
+#goldBox i{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3a0,#ffc020 50%,#b07000);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+#goldBox small{font-size:11px;color:#ffe9a0;opacity:.8;font-weight:600}
+#goldBox.bump{animation:bump .18s}@keyframes bump{50%{transform:scale(1.12)}}
+#hud .tc{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:min(340px,40vw);text-align:center}
+#sunArc{position:relative;height:16px;background:linear-gradient(90deg,#ffd36a,#8fd1ff 30%,#8fd1ff 70%,#ff9a50 83%,#ff4a3a);border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#sun{position:absolute;top:50%;width:24px;height:24px;border-radius:50%;background:radial-gradient(#fffbe0,#ffd040);transform:translate(-50%,-50%);box-shadow:0 0 14px #ffd040;transition:left .2s linear}
+#sunArc.dusk #sun{background:radial-gradient(#ffe0c0,#ff6a2a);box-shadow:0 0 18px #ff5a20}
+#dayN{margin-top:4px;font-weight:900;font-size:16px;text-shadow:0 2px 4px #000}
+#combo{position:absolute;right:20px;top:14px;text-align:right;opacity:0;transform:scale(.8);transition:.15s}
+#combo.on{opacity:1;transform:none}
+#comboN{font-size:52px;font-weight:900;line-height:1;color:#fff;text-shadow:0 4px 0 #d5402a,0 0 22px rgba(255,90,40,.6)}
+#combo .lbl{font-weight:900;color:#ffb86b;font-size:15px}
+#comboBar{height:5px;background:#ffb86b;border-radius:3px;margin-left:auto;width:100%}
+#comboM{color:#ffd84a;font-weight:800;font-size:14px}
+#comboPop{position:absolute;right:20px;top:118px;font-size:28px;font-weight:900;color:#ffd84a;opacity:0;text-shadow:0 3px 0 #a5400a}
+#comboPop.pop{animation:cpop 1s}@keyframes cpop{0%{opacity:0;transform:scale(2)}15%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
+#hud .bl{position:absolute;left:16px;bottom:16px;display:flex;flex-direction:column;gap:8px}
+.hpwrap{display:flex;align-items:center;gap:8px}.hpwrap b{font-size:14px}
+.hp{width:min(260px,34vw);height:18px;background:rgba(0,0,0,.55);border-radius:10px;overflow:hidden;border:2px solid rgba(255,255,255,.25)}
+#hpBar{height:100%;background:linear-gradient(90deg,#3ee07a,#9cff6a);transition:width .15s}#hpBar.low{background:linear-gradient(90deg,#ff3b30,#ff7a50);animation:blink .5s infinite}
+#shield{color:#80d0ff;font-size:14px;letter-spacing:2px}
+#herb{display:none;align-items:center;gap:6px;background:rgba(40,120,60,.7);border-radius:20px;padding:4px 12px;font-weight:800;font-size:14px}#herb.on{display:flex}
+#allies{display:flex;gap:8px;flex-wrap:wrap;max-width:44vw}
+.ally{display:flex;flex-direction:column;align-items:center;width:56px;font-size:10px;text-align:center;line-height:1.1}
+.ally .face{width:38px;height:38px;border-radius:50%;background:linear-gradient(#5a6a7a,#2a3440);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;border:2px solid #9fd0ff}
+.ally .abar{width:42px;height:5px;background:rgba(0,0,0,.6);border-radius:3px;margin:3px 0;overflow:hidden}.ally .abar i{display:block;height:100%;background:#4fb6ff}
+.ally.down .face{filter:grayscale(1);border-color:#ff5a4a;position:relative}.ally.down .face::after{content:'🌿';position:absolute;right:-8px;top:-8px;font-size:15px;animation:blink 1s infinite}
+.ally span{opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56px}
+#hud .br{position:absolute;right:16px;bottom:16px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#radar{width:130px;height:130px}
+#cross{position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%)}#cross::before,#cross::after{content:'';position:absolute;background:#fff;box-shadow:0 0 3px #000}
+#cross::before{left:12px;top:0;width:2px;height:26px;clip-path:polygon(0 0,100% 0,100% 35%,0 35%,0 65%,100% 65%,100% 100%,0 100%)}#cross::after{top:12px;left:0;height:2px;width:26px;clip-path:polygon(0 0,35% 0,35% 100%,0 100%,0 0,65% 0,100% 0,100% 100%,65% 100%)}
+#hitm{position:absolute;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%) rotate(45deg);opacity:0}
+#hitm::before,#hitm::after{content:'';position:absolute;background:#fff;left:16px;top:0;width:3px;height:34px;clip-path:polygon(0 0,100% 0,100% 30%,0 30%,0 70%,100% 70%,100% 100%,0 100%)}#hitm::after{transform:rotate(90deg)}
+#hitm.on{animation:hm .18s}#hitm.crit::before,#hitm.crit::after{background:#ffd84a}@keyframes hm{0%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1.3)}100%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(1)}}
+#vbtn{pointer-events:auto;background:rgba(0,0,0,.45);border:0;color:#fff;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700}
+#lockHint{position:fixed;left:50%;top:60%;transform:translateX(-50%);background:rgba(0,0,0,.7);padding:10px 18px;border-radius:20px;font-weight:800;z-index:13;display:none}#lockHint.on{display:block}body.touch #lockHint{display:none}
+.house{width:110px;height:6px;background:rgba(0,0,0,.5);border-radius:3px;overflow:hidden}#houseBar{height:100%;background:#d9cbb0}
+.wpn{text-align:right;font-weight:800;text-shadow:0 2px 3px #000}#weapon{font-size:15px}#ammo{font-size:24px;color:#ffd84a}#rolls{font-size:12px;opacity:.85}
+#skills{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto}
+.skill{background:rgba(20,30,40,.85);color:#fff;border:2px solid #ffd84a;border-radius:12px;padding:6px 12px;font-weight:800;font-size:13px;display:flex;flex-direction:column;align-items:center;min-width:76px}
+.skill b{color:#ffd84a}.skill small{opacity:.8;font-size:11px}.skill.off{border-color:#555;opacity:.55}
+#btnPause{position:absolute;right:16px;top:100px;pointer-events:auto;background:rgba(0,0,0,.4);border:0;color:#fff;width:40px;height:40px;border-radius:10px;font-size:18px}
+#combo.on~#btnPause{top:120px}
+#prompt{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);background:rgba(0,0,0,.65);padding:10px 18px;border-radius:30px;font-weight:800;display:none;align-items:center;gap:10px}
+#prompt.on{display:flex}#prompt b{background:#ffd84a;color:#3a2200;border-radius:7px;padding:2px 8px}
+#useRing{width:26px;height:26px;border-radius:50%;background:conic-gradient(#7dffb0 calc(var(--k,0)*360deg),rgba(255,255,255,.2) 0)}
+#banner{position:fixed;left:0;right:0;top:30%;text-align:center;pointer-events:none;z-index:12;opacity:0}
+#banner h1{margin:0;font-size:clamp(40px,7vw,80px);font-weight:900;color:#fff;text-shadow:0 5px 0 #c0501a,0 0 30px rgba(255,140,40,.6)}#banner p{margin:4px;font-weight:700;font-size:18px;text-shadow:0 2px 4px #000}
+#banner.show{animation:ban 2.6s}@keyframes ban{0%{opacity:0;transform:scale(1.6)}12%{opacity:1;transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+#toasts{position:fixed;left:50%;top:76px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:12;pointer-events:none}
+.toast{background:rgba(0,0,0,.65);padding:8px 16px;border-radius:20px;font-weight:700;font-size:15px;animation:tin .25s;transition:opacity .4s}.toast.warn{background:rgba(200,30,20,.85)}.toast.out{opacity:0}
+@keyframes tin{from{transform:translateY(-10px);opacity:0}}
+#nums{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
+.dn{position:absolute;left:0;top:0;font-weight:900;font-size:17px;color:#fff;text-shadow:0 2px 0 #000,0 0 4px #000;white-space:nowrap}
+.dn.crit{font-size:28px;color:#ffe03a;text-shadow:0 3px 0 #b03a00,0 0 10px rgba(255,120,0,.8)}.dn.ally{color:#9fd8ff;font-size:14px}.dn.heal{color:#7dffb0;font-size:18px}
+#vign{position:fixed;inset:0;pointer-events:none;z-index:8;box-shadow:inset 0 0 160px rgba(255,0,0,0);}
+#vign.hit{animation:vg .45s}@keyframes vg{0%{box-shadow:inset 0 0 140px rgba(255,20,0,.75)}100%{box-shadow:inset 0 0 160px rgba(255,0,0,0)}}
+#fade{position:fixed;inset:0;background:#05070a;opacity:0;pointer-events:none;transition:opacity .8s;z-index:30}#fade.on{opacity:1}
+/* 대화 */
+#dialog{position:fixed;left:50%;bottom:6%;transform:translateX(-50%);width:min(760px,92vw);background:rgba(10,14,20,.88);border:2px solid #ffd84a;border-radius:18px;padding:16px 22px 22px;z-index:35;display:none;pointer-events:auto}
+#dialog.on{display:block}#dialog .name{color:#ffd84a;font-weight:900;font-size:16px;margin-bottom:6px}#dialog .text{font-size:20px;font-weight:600;line-height:1.5;min-height:60px}
+#dialog.wait::after{content:'▼';position:absolute;right:18px;bottom:8px;color:#ffd84a;animation:blink .8s infinite}
+#dialog.story{top:50%;bottom:auto;transform:translate(-50%,-50%);border:0;background:none;text-align:center}#dialog.story .text{font-size:clamp(20px,3vw,30px);font-weight:800;text-shadow:0 3px 8px #000}
+/* 정산 */
+#settle{position:fixed;inset:0;z-index:32;display:none;align-items:center;justify-content:center;background:radial-gradient(#1a2a44,#070a12)}
+#settle.on{display:flex}
+#settle .card{width:min(520px,92vw);text-align:center}
+#settle h2{font-size:34px;margin:0;font-weight:900}#settle .reason{opacity:.7;margin:6px 0 16px}
+#settle .kills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:16px}.kc{background:rgba(255,255,255,.1);border-radius:20px;padding:4px 12px;font-weight:700;font-size:14px}
+.kc.melo{color:#ffe04a}.kc.seka{color:#6aa8ff}.kc.wild{color:#ff6a5a}.kc.luna{color:#c99aff}.kc.jet{color:#7ad8ff}.kc.aspect{color:#bbb}
+#settle .line{display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.1);font-size:17px;animation:tin .2s}#settle .line b{color:#ffd84a}
+#settle .total{margin:18px 0 4px;font-size:20px;font-weight:800}#settle .total b{font-size:44px;color:#ffd84a;display:block;text-shadow:0 4px 0 #a5660a}
+#settle .total.pop b{animation:bump .4s}
+#settle .bank{opacity:.75;margin-bottom:18px}
+/* 트리 */
+#tree{position:fixed;inset:0;z-index:31;display:none}#tree.on{display:block}
+#treeCv{position:absolute;inset:0;touch-action:none;cursor:grab}
+#tTop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:14px;padding:12px 16px;background:linear-gradient(rgba(0,0,0,.7),transparent);pointer-events:none}
+#tTop>*{pointer-events:auto}#tTop .g{font-size:24px;font-weight:900;color:#ffd84a}#tTop .sp{flex:1}#tTop #tGrade{font-weight:800}
+#tTop .hint{opacity:.6;font-size:13px}
+#tExit{background:rgba(160,40,40,.55);border:0;color:#fff;border-radius:10px;padding:8px 12px}
+#tSet{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:10px;padding:8px 12px}
+#tPanel{position:absolute;right:16px;bottom:16px;width:min(330px,88vw);background:rgba(12,18,16,.94);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:16px;display:none}
+#tPanel.on{display:block}#tPanel h3{margin:4px 0 6px;font-size:21px}#tPanel p{margin:0 0 10px;opacity:.9;line-height:1.45}#tPanel .br{font-weight:800;font-size:13px}
+#tPanel .cost{font-size:20px;font-weight:900;color:#ffd84a;margin:6px 0}#tPanel .st{font-size:13px;color:#ff9a7a;min-height:16px;margin-bottom:8px}#tPanel button{width:100%}
+.tburst{position:absolute;width:20px;height:20px;border-radius:50%;transform:translate(-50%,-50%);border:4px solid var(--c);animation:tb .6s forwards;pointer-events:none}@keyframes tb{to{width:160px;height:160px;opacity:0}}
+/* 설정·일시정지 */
+.panel{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6)}.panel.on{display:flex}
+.panel .box{background:#141c19;border-radius:18px;padding:22px;width:min(380px,90vw);display:flex;flex-direction:column;gap:12px}
+.panel h2{margin:0 0 4px}.panel label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600}.panel input[type=range]{width:55%}
+.panel select{background:#222;color:#fff;border:1px solid #444;border-radius:8px;padding:6px}
+.panel .danger{background:#5a2020;color:#fff;box-shadow:none;font-size:14px}
+.keys{font-size:12px;opacity:.65;line-height:1.6}
+/* 터치 */
+.stick{position:fixed;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);display:none;z-index:11;pointer-events:none}
+.stick.on{display:block}.stick .knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.4)}
+#stickR .knob{background:rgba(255,120,60,.55)}
+.tb{position:fixed;z-index:11;display:none;border:0;border-radius:50%;width:66px;height:66px;background:rgba(255,255,255,.18);color:#fff;font-weight:900;font-size:13px}
+body.touch .tb{display:block}#tFire{right:28px;bottom:40px;width:96px;height:96px;background:rgba(255,90,40,.55);font-size:16px}#tRoll{right:140px;bottom:40px}#tReload{right:36px;bottom:150px;width:56px;height:56px}#tView{left:24px;top:110px;width:56px;height:56px;border-radius:12px}#tUse{right:110px;bottom:120px;display:none!important;background:rgba(80,200,120,.7)}body.touch #tUse.on{display:block!important}
+body.touch #hud .br{bottom:auto;top:6px;right:8px;gap:3px}body.touch #radar{width:92px;height:92px}body.touch .house{width:92px}body.touch #combo{right:112px;top:44px}body.touch #comboN{font-size:36px}body.touch #btnPause{top:auto;bottom:16px;left:50%;right:auto;transform:translateX(-50%)}body.touch .wpn #rolls{display:none}body.touch #skills{top:auto;bottom:70px}body.touch #vbtn{display:none}body.touch #skills{bottom:auto;top:62px}body.touch #prompt b{display:none}
+#rot{position:fixed;inset:0;z-index:100;background:#0b100e;display:none;align-items:center;justify-content:center;font-size:20px;font-weight:800;text-align:center;padding:20px}
+@media (orientation:portrait) and (max-width:900px){#rot{display:flex}}
+@media (max-height:480px){#dialog{padding:10px 16px 14px}#dialog .text{font-size:16px;min-height:40px}#hud .tc{width:min(300px,36vw)}#banner{top:22%}}
+
+/* 가로 폰: 낮은 화면 맞춤 */
+#settle .card{max-height:100dvh;overflow-y:auto;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.panel .box{max-height:94dvh;overflow-y:auto}
+#tPanel{max-height:calc(100dvh - 80px);overflow-y:auto}
+@media (max-height:560px){
+ #settle .card{width:min(860px,100vw);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"l r" "s r";column-gap:22px;align-items:start;text-align:left}
+ #settle .sl{grid-area:l}#settle .lines{grid-area:r;align-self:center;max-height:calc(100dvh - 24px);overflow-y:auto}#settle .sr{grid-area:s}
+ #settle h2{font-size:24px}#settle .reason{margin:2px 0 8px;font-size:14px}#settle .kills{justify-content:flex-start;margin-bottom:6px;gap:4px}.kc{font-size:12px;padding:3px 9px}
+ #settle .line{padding:5px 4px;font-size:15px}
+ #settle .total{margin:6px 0 0;font-size:16px}#settle .total b{font-size:34px}#settle .bank{margin-bottom:8px;font-size:14px}
+ #settle button{padding:10px 22px;font-size:16px}
+ .panel .box{padding:14px;gap:8px}
+ #tPanel{right:max(10px,env(safe-area-inset-right));bottom:10px;padding:12px;width:min(300px,46vw)}#tPanel h3{font-size:18px}#tPanel p{font-size:14px;margin-bottom:6px}
+ #tTop{padding:8px max(12px,env(safe-area-inset-left))}#tTop .g{font-size:20px}#tTop .hint{display:none}
+}
+body.touch #pause .keys{display:none}
+body.touch #combo.on~#btnPause{top:auto}
+#btnPrestige{position:absolute;right:max(12px,env(safe-area-inset-right));top:58px;background:linear-gradient(180deg,#c49bff,#7a3cff);color:#fff;border:0;border-radius:14px;padding:10px 20px;font-weight:900;font-size:16px;box-shadow:0 4px 0 #4a1fa8,0 0 22px rgba(160,100,255,.7);animation:pglow 1.6s infinite}
+@keyframes pglow{50%{box-shadow:0 4px 0 #4a1fa8,0 0 36px rgba(190,140,255,1)}}
+#settle{background:radial-gradient(rgba(26,30,40,.35),rgba(7,10,18,.78))}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="nums"></div><div id="vign"></div>
+<div id="hud" class="gone">
+  <div class="tl"><div id="goldBox"><i></i><div><div id="gold">0</div><small>오늘의 금화</small></div></div></div>
+  <div class="tc"><div id="sunArc"><div id="sun"></div></div><div id="dayN">1일차</div></div>
+  <div id="combo"><div id="comboN">0</div><div class="lbl">콤보</div><div id="comboBar"></div><div id="comboM"></div></div>
+  <div id="comboPop"></div>
+  <button id="btnPause">❚❚</button>
+  <div class="bl">
+    <div id="allies"></div>
+    <div id="herb">🌿 약초</div>
+    <div class="hpwrap"><b>주인공</b><div class="hp"><div id="hpBar"></div></div><span id="shield"></span></div>
+  </div>
+  <div class="br">
+    <canvas id="radar" width="130" height="130"></canvas>
+    <div class="house"><div id="houseBar"></div></div>
+    <button id="vbtn">1인칭으로 (V)</button>
+    <div class="wpn"><div id="weapon"></div><div id="ammo"></div><div id="rolls"></div></div>
+  </div>
+  <div id="skills"></div>
+  <div id="cross"></div><div id="hitm"></div>
+  <div id="prompt"><b>E</b><span></span><div id="useRing"></div></div>
+</div>
+<div id="banner"><h1></h1><p></p></div>
+<div id="toasts"></div>
+<div id="dialog"><div class="name"></div><div class="text"></div></div>
+<div id="settle"><div class="card"><div class="sl"><h2></h2><div class="reason"></div><div class="kills"></div></div><div class="lines"></div><div class="sr"><div class="total">합계<b>0</b></div><div class="bank"></div><button>성장 트리로</button></div></div></div>
+<div id="tree"><canvas id="treeCv"></canvas>
+  <div id="tTop"><span class="g">💰 <span id="tGold">0</span></span><span id="tGrade"></span><span class="hint">끌어서 이동 · 휠/두 손가락으로 확대</span><span class="sp"></span><button id="tSet">설정</button><button id="tExit">나가기</button><button id="btnNext"><span id="tDay">다음날</span></button></div>
+  <div id="tPanel"></div>
+  <button id="btnPrestige" class="gone">프레스티지</button>
+</div>
+<div id="fade"></div>
+<div id="ask" class="panel" style="z-index:70"><div class="box"><p id="askT" style="margin:0;font-weight:700;line-height:1.5"></p><button id="askY">확인</button><button id="askN" style="background:#2a3430;color:#fff;box-shadow:none">취소</button></div></div>
+<div id="loading"><h1>Smash 'Em All</h1><div class="lb"><div id="loadBar"></div></div><div id="loadTxt">불러오는 중...</div></div>
+<button id="tapStart"><span>화면을 눌러 시작</span></button>
+<div id="title" class="gone"><h1>Smash 'Em All</h1><p>기지를 지키고, 쓸어버리고, 자고, 강해져라</p>
+  <div class="row"><button id="btnCont">이어하기</button><button id="btnNew">새로 시작</button><button id="btnSet" class="ghost">설정</button></div></div>
+<div id="pause" class="panel"><div class="box"><h2>일시정지</h2><button id="pResume">계속하기</button><button id="pSet" class="ghost" style="background:#2a3430;color:#fff;box-shadow:none">설정</button><button id="pExit" class="danger">나가기</button>
+  <div class="keys">이동 WASD · 시선·조준 마우스 · 공격 왼쪽 클릭 · 구르기 Space/오른쪽 클릭<br>시점 전환 V · 상호작용 E(누르고 있기) · 재장전 R · 스킬 1~4 · 일시정지 Esc</div></div></div>
+<div id="settings" class="panel"><div class="box"><h2>설정</h2>
+  <label>전체 소리<input id="sMaster" type="range" min="0" max="1" step="0.05"></label>
+  <label>배경음악<input id="sBgm" type="range" min="0" max="1" step="0.05"></label>
+  <label>효과음<input id="sSfx" type="range" min="0" max="1" step="0.05"></label>
+  <label>화면 흔들림<input id="sShake" type="range" min="0" max="1" step="0.25"></label>
+  <label>조준 감도<input id="sSens" type="range" min="0.3" max="2.5" step="0.05"></label>
+  <label>그래픽 품질<select id="sQual"><option value="auto">자동</option><option value="low">낮음</option><option value="mid">보통</option><option value="high">높음</option></select></label>
+  <button id="sClose">닫기</button><button id="sReset" class="danger">처음부터 다시 시작</button></div></div>
+<div class="stick" id="stickL"><div class="knob"></div></div><div class="stick" id="stickR"><div class="knob"></div></div>
+<button class="tb" id="tFire">발사</button><button class="tb" id="tView">시점</button><button class="tb" id="tRoll">구르기</button><button class="tb" id="tReload">장전</button><button class="tb" id="tUse">사용</button>
+<div id="lockHint">화면을 클릭하면 마우스로 조준합니다</div>
+<div id="rot">기기를 가로로 돌려 주세요</div>
+<script type="module" src="./game11.js"></script>
+</body>
+</html>
