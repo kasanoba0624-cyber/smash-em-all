@@ -93,3 +93,13 @@
   function confirmBox(t) { return window.confirm(t); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ui); else ui();
 })();
+// 오류 표시: 게임이 멈출 때 원인을 화면 구석에 남김
+window.__showErr = (e) => {
+  try {
+    const k = String(e && e.message || e);
+    if (window.__lastErr === k) return; window.__lastErr = k;
+    let d = document.getElementById("errBox");
+    if (!d) { d = document.createElement("div"); d.id = "errBox"; d.style.cssText = "position:fixed;left:6px;bottom:6px;z-index:999;max-width:60vw;background:rgba(120,0,0,.85);color:#fff;font:11px/1.3 monospace;padding:4px 6px;border-radius:6px;pointer-events:none;white-space:pre-wrap"; document.body.appendChild(d); }
+    clearTimeout(window.__errT), window.__errT = setTimeout(() => { d.remove(); window.__lastErr = null; }, 12000), d.textContent = "오류: " + k + "\n" + String(e && e.stack || "").split("\n").slice(1, 3).join("\n");
+  } catch {}
+};
